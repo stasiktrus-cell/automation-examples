@@ -1,0 +1,42 @@
+{
+  "_note": "Образцы ответов в формате схемы SCHEMA для запуска без ключа API. Живой режим получает такие же JSON от Claude.",
+  "01_email.txt": {
+    "type": "заказ", "client": "Кофейня «На углу», Ольга", "contact": "+375 29 111-22-33",
+    "delivery_date": "2026-10-27", "address": "ул. Сурганова 12",
+    "items": [
+      {"sku": "A-101", "client_text": "кофе в зернах", "qty": 6},
+      {"sku": "B-201", "client_text": "стаканчики бумажные", "qty": 10},
+      {"sku": "B-202", "client_text": "крышки к ним", "qty": 10}
+    ],
+    "summary": "Заказ кофе, стаканов и крышек с доставкой во вторник", "unclear": []
+  },
+  "02_telegram.txt": {
+    "type": "заказ", "client": "ИП Петров", "contact": null, "delivery_date": null, "address": null,
+    "items": [
+      {"sku": "A-105", "client_text": "сливок", "qty": 2},
+      {"sku": "A-104", "client_text": "сахар порционный", "qty": 1},
+      {"sku": "B-203", "client_text": "палочки для размешивания", "qty": 2}
+    ],
+    "summary": "Заказ сливок, порционного сахара и размешивателей", "unclear": []
+  },
+  "03_question.txt": {
+    "type": "вопрос", "client": "ООО «ОфисСнаб», Анна", "contact": "anna@ofissnab.by",
+    "delivery_date": null, "address": null, "items": [],
+    "summary": "Есть ли стаканы 400 мл и цена от 50 упаковок", "unclear": []
+  },
+  "04_complaint.txt": {
+    "type": "претензия", "client": "ВендингПлюс, Игорь", "contact": "8029 555 44 33",
+    "delivery_date": null, "address": null,
+    "items": [{"sku": "B-201", "client_text": "стаканы 250 мл", "qty": 3}],
+    "summary": "Мятые стаканы во вчерашней поставке, просят заменить 3 упаковки", "unclear": []
+  },
+  "05_unclear.txt": {
+    "type": "заказ", "client": null, "contact": null, "delivery_date": "2026-10-30", "address": null,
+    "items": [
+      {"sku": "A-102", "client_text": "чая побольше", "qty": null},
+      {"sku": null, "client_text": "сироп ванильный", "qty": 2}
+    ],
+    "summary": "Повтор прошлого заказа с увеличением чая и сиропом",
+    "unclear": ["что было в прошлом заказе", "сколько именно чая"]
+  }
+}
