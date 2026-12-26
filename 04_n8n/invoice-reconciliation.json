@@ -1,0 +1,73 @@
+{
+  "id": "demoPaymentMatch1",
+  "name": "n8n Demo - Invoice Reconciliation",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "invoice-reconciliation-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "invoice-reconciliation-0",
+      "name": "Demo data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: {\n  currency: \"BYN\",\n  invoices: [\n    { id: \"INV-1\", amountMinor: 10000 },\n    { id: \"INV-2\", amountMinor: 8500 },\n    { id: \"INV-3\", amountMinor: 5000 },\n    { id: \"INV-4\", amountMinor: 9000 },\n  ],\n  payments: [\n    { id: \"TX-1\", invoiceId: \"INV-1\", amountMinor: 3333 },\n    { id: \"TX-2\", invoiceId: \"INV-1\", amountMinor: 6667 },\n    { id: \"TX-2\", invoiceId: \"INV-1\", amountMinor: 6667 },\n    { id: \"TX-3\", invoiceId: \"INV-2\", amountMinor: 2500 },\n    { id: \"TX-4\", invoiceId: \"INV-3\", amountMinor: 6000 },\n    { id: \"TX-5\", invoiceId: \"UNKNOWN\", amountMinor: 1000 },\n  ],\n} }];"
+      }
+    },
+    {
+      "id": "invoice-reconciliation-1",
+      "name": "Reconcile invoices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { invoices, payments, currency } = $input.first().json;\nconst isAmount = value => Number.isSafeInteger(value) && value > 0;\nconst isId = value => typeof value === \"string\" && value.trim().length > 0;\nconst totals = new Map();\nfor (const invoice of invoices) {\n  if (!isId(invoice.id) || !isAmount(invoice.amountMinor) || totals.has(invoice.id)) {\n    throw new Error(\"Each invoice needs a unique ID and a positive integer amount.\");\n  }\n  totals.set(invoice.id, 0);\n}\n\nconst groups = new Map();\nconst review = [];\nfor (const payment of payments) {\n  if (!isId(payment.id)) {\n    review.push({ ...payment, reason: \"invalid_payment_id\" });\n    continue;\n  }\n  if (!groups.has(payment.id)) groups.set(payment.id, []);\n  groups.get(payment.id).push(payment);\n}\n\nlet matchedPayments = 0;\nlet duplicatesIgnored = 0;\nfor (const rows of groups.values()) {\n  const payment = rows[0];\n  const { invoiceId, amountMinor } = payment;\n  if (rows.some(row => row.invoiceId !== invoiceId || row.amountMinor !== amountMinor)) {\n    review.push(...rows.map(row => ({ ...row, reason: \"conflicting_payment_id\" })));\n    continue;\n  }\n  duplicatesIgnored += rows.length - 1;\n  if (!isAmount(amountMinor) || !totals.has(invoiceId)) {\n    review.push({ ...payment, reason: !isAmount(amountMinor) ? \"invalid_amount\" : \"unknown_invoice\" });\n    continue;\n  }\n  const total = totals.get(invoiceId) + amountMinor;\n  if (!Number.isSafeInteger(total)) throw new Error(\"The invoice total exceeds the safe integer range.\");\n  totals.set(invoiceId, total);\n  matchedPayments++;\n}\n\nconst report = invoices.map(invoice => {\n  const paidMinor = totals.get(invoice.id);\n  const balanceMinor = invoice.amountMinor - paidMinor;\n  let status = \"unpaid\";\n  if (paidMinor > 0) {\n    if (balanceMinor === 0) status = \"paid\";\n    else if (balanceMinor > 0) status = \"partial\";\n    else status = \"overpaid\";\n  }\n  return { ...invoice, paidMinor, balanceMinor, status };\n});\nreturn [{ json: { currency, matchedPayments, duplicatesIgnored, invoices: report, review } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Demo data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo data": {
+      "main": [
+        [
+          {
+            "node": "Reconcile invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}

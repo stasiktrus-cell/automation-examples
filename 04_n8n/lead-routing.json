@@ -1,0 +1,73 @@
+{
+  "id": "demoLeadRouting01",
+  "name": "n8n Demo - Lead Routing",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "lead-routing-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "lead-routing-0",
+      "name": "Demo data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [\n  { id: \"L-1\", email: \"buyer@example.test\", topic: \" Order \", message: \"Need a quote for 10 filters.\" },\n  { id: \"L-2\", email: \"client@example.test\", topic: \"support\", message: \"How can I check my order?\" },\n  { id: \"L-3\", email: \"partner@example.test\", topic: \"partnership\", message: \"I'd like to propose a partnership.\" },\n  { id: \"L-4\", email: \"missing-at-sign\", topic: \"order\", message: \"\" },\n].map(json => ({ json }));"
+      }
+    },
+    {
+      "id": "lead-routing-1",
+      "name": "Route leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const queues = new Map([[\"order\", \"sales\"], [\"support\", \"support\"]]);\nreturn $input.all().map(({ json: lead }, index) => {\n  const email = String(lead.email ?? \"\").trim().toLowerCase();\n  const topic = String(lead.topic ?? \"\").trim().toLowerCase();\n  const message = String(lead.message ?? \"\").trim();\n  const issues = [];\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) issues.push(\"invalid_email\");\n  if (!message) issues.push(\"empty_message\");\n  const queue = queues.get(topic);\n  if (!queue) issues.push(\"unknown_topic\");\n  const status = issues.length ? \"review\" : \"routed\";\n  return {\n    json: { id: lead.id, email, topic, message, status, queue: status === \"routed\" ? queue : \"manual_review\", issues },\n    pairedItem: { item: index },\n  };\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Demo data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo data": {
+      "main": [
+        [
+          {
+            "node": "Route leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "tags": []
+}
